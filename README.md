@@ -119,6 +119,9 @@ workflow runs the unit tests of the word frequency counter (section 9).
 │   ├── word_frequency.py        # word / character / frequency counter (Python, see section 9)
 │   ├── test_word_frequency.py   # 22 unit tests (standard library unittest)
 │   └── samples/lumu.txt         # the example text from the test
+├── initial-version/             # first versions, written without AI (see section 12)
+│   ├── initial.spec.ts          # first Playwright tests for Part 1 (not executed)
+│   └── word_frequency_initial.py# first word frequency script for Part 4 (not executed)
 ├── docs/
 │   ├── index.html               # interactive walkthrough (GitHub Pages)
 │   └── reports/*.pdf            # PDF copies of the two reports, readable in the browser
@@ -264,3 +267,41 @@ To publish it: **Settings → Pages → Build and deployment → Source: Deploy 
 Branch: `main`, folder: `/docs` → Save.** It is then available at
 `https://alejandrazambranou.github.io/WordcounterTest/`. You can also open the file directly in
 any browser.
+
+## 12. Development history: initial versions written without AI
+
+The folder [`initial-version/`](initial-version/) keeps my **first versions of Part 1 and Part 4,
+written by me without AI assistance**, as I wrote them. The only edit is in
+`word_frequency_initial.py`: one line of the sort that got merged when the file was copied was
+split back into its two original lines (`if ranking[j][1] > ranking[i][1]:` / `temporal = ranking[i]`). They are kept to show the
+starting point and how the solution evolved. The final versions in `tests/`, `pages/`,
+`fixtures/`, `reporters/` and `word-frequency/` were refined from these with the help of an AI
+assistant (Claude, by Anthropic), which I reviewed and validated.
+
+These files are **not executed**: Playwright only runs `tests/`, the folder is excluded from
+`tsconfig.json`, and CI does not run the initial script.
+
+### Part 1 – `initial.spec.ts` → `tests/*.spec.ts`
+
+| | Initial version | Final version |
+|---|---|---|
+| Structure | One file, one test per case | Three spec files (words, characters, keywords) with data-driven scenarios |
+| Scenarios | 33 (11 characters, 14 words, 8 keywords) | 43 (12 characters, 15 words, 16 keywords) |
+| Page Object | Same API (`setText`, `typeText`, `clear`, `getWordCount`, `getTopKeywords`...) | Same API, kept |
+| New coverage | – | Stop words, ties, accented keywords, fewer than 3 keywords, 500-word / 1,000-character texts with thousands formatting, typing key by key in the keyword ranking |
+| Checks | Details panel; header counter in some tests | Details panel **and** live header counter in every count test |
+| Reporting and CI | Playwright default output | Custom summary reporter (HTML, Markdown, JSON) and GitHub Actions |
+
+### Part 4 – `word_frequency_initial.py` → `word-frequency/word_frequency.py`
+
+| | Initial version | Final version |
+|---|---|---|
+| Counting characters and words | One pass; words built char by char (`palabra + letra`) | One pass; words cut with slices |
+| Sorting | Exchange sort, O(U²) | `sorted()` with explicit tie-break, O(U log U) |
+| Total complexity | O(N + U²) | O(N + U log U) |
+| Words | Letters, digits and `'` | Also hyphens and `’` inside words (`well-known`, `it’s`) |
+| Ties | Order not guaranteed | First-appearance order |
+| Output | Spanish labels (`Palabras:`, `Caracteres:`) | Exact format of the example, aligned |
+| Errors | Generic message for any error | Specific messages and exit code 1 |
+| Tests | – | 22 unit tests, run in CI |
+

@@ -10,5 +10,5 @@
     "types": ["node"]
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "playwright-report", "test-results", "summary-report"]
+  "exclude": ["initial-version", "node_modules", "playwright-report", "test-results", "summary-report"]
 }

@@ -141,6 +141,33 @@ td.c{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
   <ul class="check" id="check"></ul>
 </div></section>
 
+<section class="sheet" id="history" data-t="History"><div class="in">
+  <h2>Where it started: first versions written without AI</h2>
+  <p class="lead">The folder <code>initial-version/</code> keeps my first versions of Part 1 and Part 4, written without AI and saved as written (one line of the Python script, merged when copying, was split back). The final versions were refined from them with the help of an AI assistant (Claude), and I reviewed and validated every change. The initial files are not executed.</p>
+  <div class="two">
+    <div class="panel" style="display:grid;gap:12px">
+      <h3>Part 1 · Test suite</h3>
+      <div class="big"><div><strong>33</strong><span>initial tests, one file</span></div><div><strong>43</strong><span>final scenarios, three files</span></div></div>
+      <div class="scroll"><table><tbody>
+        <tr><th>Kept</th><td>Page Object API: setText, typeText, clear, getWordCount, getTopKeywords</td></tr>
+        <tr><th>Added</th><td>Data-driven specs, stop words, ties, long texts, header check in every count test</td></tr>
+        <tr><th>Added</th><td>Summary reporter (HTML, MD, JSON) and GitHub Actions</td></tr>
+      </tbody></table></div>
+      <p><a href="https://github.com/AlejandraZambranoU/WordcounterTest/blob/main/initial-version/initial.spec.ts">initial-version/initial.spec.ts</a></p>
+    </div>
+    <div class="panel" style="display:grid;gap:12px">
+      <h3>Part 4 · Word frequency</h3>
+      <div class="big"><div><strong>O(U²)</strong><span>initial sort</span></div><div><strong>O(U log U)</strong><span>final sort</span></div></div>
+      <div class="scroll"><table><tbody>
+        <tr><th>Kept</th><td>One pass over the text, dictionary histogram, line breaks not counted, --bars</td></tr>
+        <tr><th>Changed</th><td>Exchange sort → sorted() with first-appearance tie-break; words cut by slices</td></tr>
+        <tr><th>Added</th><td>Hyphens and ’ inside words, exact output format, clear errors, 22 unit tests</td></tr>
+      </tbody></table></div>
+      <p><a href="https://github.com/AlejandraZambranoU/WordcounterTest/blob/main/initial-version/word_frequency_initial.py">initial-version/word_frequency_initial.py</a></p>
+    </div>
+  </div>
+</div></section>
+
 <section class="sheet" id="suite" data-t="1 · Test suite"><div class="in">
   <h2>Part 1: Playwright + TypeScript suite with a Page Object and a custom reporter</h2>
   <p class="lead">Each test opens the live site in a clean Chromium profile, types the text like a user, and checks the value in two places: the Details panel and the live counter. Click a station to see what it does.</p>
