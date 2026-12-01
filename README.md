@@ -1,5 +1,9 @@
 # wordcounter.net – Automated Test Suite
 
+> **Interactive walkthrough:** [alejandrazambranou.github.io/WordcounterTest](https://alejandrazambranou.github.io/WordcounterTest/)
+> explains the four parts of the SDET test, with a live demo of the word frequency algorithm.
+> The source is in [`docs/index.html`](docs/index.html).
+
 Automated end-to-end test suite, written with **Playwright + TypeScript**, that checks that
 [https://wordcounter.net/](https://wordcounter.net/) correctly displays:
 
@@ -23,8 +27,8 @@ passed and failed, and the error description of each failure.
 ## 2. Installation
 
 ```bash
-git clone <this-repo-url>
-cd <repo-folder>
+git clone https://github.com/AlejandraZambranoU/WordcounterTest.git
+cd WordcounterTest
 npm ci                          # install dependencies
 npx playwright install chromium # download the browser used by the tests
 ```
@@ -96,7 +100,8 @@ full Playwright HTML report (`playwright-report/`, with traces and screenshots o
 generated as well.
 
 A GitHub Actions workflow (`.github/workflows/tests.yml`) runs the suite in Chromium on
-every push. It shows the summary on the run page and attaches the reports as artifacts.
+every push. It shows the summary on the run page and attaches the reports as artifacts. The same
+workflow runs the unit tests of the word frequency counter (section 9).
 
 ## 5. Project structure
 
@@ -110,7 +115,13 @@ every push. It shows the summary on the run page and attaches the reports as art
 ├── reporters/summary-reporter.ts# custom reporter -> summary-report/
 ├── playwright.config.ts
 ├── .github/workflows/tests.yml  # CI
-├── word_frequency.py            # word / character / frequency counter (Python, see section 9)
+├── word-frequency/
+│   ├── word_frequency.py        # word / character / frequency counter (Python, see section 9)
+│   ├── test_word_frequency.py   # 22 unit tests (standard library unittest)
+│   └── samples/lumu.txt         # the example text from the test
+├── docs/
+│   ├── index.html               # interactive walkthrough (GitHub Pages)
+│   └── reports/*.pdf            # PDF copies of the two reports, readable in the browser
 ├── FailureReport_WordCounter.docx  # manual testing findings (see section 10)
 └── UXReport_WordCounter.docx       # UX issues report (see section 10)
 ```
@@ -173,26 +184,66 @@ Every word and character scenario checks **both** places where the site shows th
 - Should line breaks count as characters? Most tools (e.g. MS Word) count them as whitespace characters. The site does not.
 - Is the stop-word filter part of the "default settings" that the Keyword Density requirement refers to? The suite assumes it is.
 
-## 9. `word_frequency.py` – word frequency counter
+## 9. Word frequency counter (`word-frequency/`)
 
-A stand-alone Python script with no external dependencies. It reads a text file, counts the total
-words and characters, builds a histogram (word → frequency) and prints the words from most to
-least frequent.
-
-Requirements: **Python 3.8+**.
+A stand-alone Python script with no external dependencies (**Python 3.8+**). It reads a text file,
+counts the total words and characters, builds a histogram (word → frequency) and prints the words
+from most to least frequent.
 
 ```bash
-python word_frequency.py <file.txt>          # words, characters and frequency of every word
-python word_frequency.py <file.txt> --bars   # also draws an ASCII histogram
+python word-frequency/word_frequency.py word-frequency/samples/lumu.txt           # the example from the test
+python word-frequency/word_frequency.py <file.txt> --bars                         # also draws an ASCII histogram
+python word-frequency/word_frequency.py <file.txt> --top 3                        # only the 3 most frequent words
+cat <file.txt> | python word-frequency/word_frequency.py -                        # read from standard input
+python -m unittest discover -s word-frequency -v                                  # run the 22 unit tests
 ```
 
-Rules (explained in the script's docstring, together with the computational complexity, which is
-`O(N + U log U)` in time and `O(U)` extra space):
+Output for the example of the test:
 
-- Words are sequences of letters, digits or apostrophes. Punctuation is ignored.
-- Words are compared in lowercase.
-- Characters include letters, digits, spaces and punctuation, but not line breaks (same rule as wordcounter.net).
-- Words with the same frequency keep the order in which they first appear.
+```
+16 words
+116 characters
+
+lumu:        6
+illuminates: 3
+attacks:     2
+and:         2
+adversaries: 2
+all:         1
+```
+
+> **Note on the expected output of the test:** it lists `and: 1`, but the word "and" appears
+> **twice** in the given text ("attacks and adversaries" is in both lines). The script returns
+> `and: 2`; a unit test documents this. Words, characters and every other count match the example.
+
+### Rules
+
+- A word is a run of letters or digits, in any language (`café`, `niño`, `2026`).
+- An apostrophe or hyphen **between** letters/digits is part of the word, so `don't`, `it’s` and
+  `well-known` are one word (same rule as wordcounter.net). Other punctuation is ignored.
+- Words are compared in lowercase. Typographic apostrophes (`’`) are treated as `'`.
+- Characters are every character except line breaks (same rule as wordcounter.net), which gives
+  the 116 characters of the example.
+- Words with the same frequency are listed in the order in which they first appear, so the output
+  is always the same for the same input.
+- Clear error messages (exit code 1) for a missing file, a folder, or a file that is not UTF-8.
+
+### Computational complexity
+
+N = characters in the text, W = words, U = unique words (U ≤ W ≤ N).
+
+| Step | Time |
+|---|---|
+| Read the file and count characters (one pass) | O(N) |
+| Split into words: one pass that remembers where each word starts and cuts it with a slice | O(N) |
+| Build the histogram in a dictionary (O(1) average per word) | O(W) |
+| Sort the U unique words by frequency (ties by first appearance) | O(U log U) |
+| Print the result | O(U) |
+
+**Total time: O(N + U log U).** In the worst case, when every word is different, this is
+O(N log N). In real texts U is much smaller than N, so the cost is close to linear (a unit test
+processes 1,000,000 words in about one second). **Extra space: O(U)** for the histogram, plus
+the text held in memory.
 
 ## 10. Manual testing reports (Word documents)
 
@@ -200,3 +251,16 @@ Rules (explained in the script's docstring, together with the computational comp
 |---|---|
 | `FailureReport_WordCounter.docx` | Findings and improvement opportunities from manual exploratory/usability testing (spelling & grammar checker, writing assistant proposal, writing report and sentence highlighting). |
 | `UXReport_WordCounter.docx` | UX issues in the main editor (features hidden in the Basic view, Thesaurus button disabled with no explanation, misleading status label), with steps to reproduce, evidence and design suggestions. |
+
+PDF copies that open directly in the browser: [Failure report](docs/reports/FailureReport_WordCounter.pdf) · [UX report](docs/reports/UXReport_WordCounter.pdf).
+
+## 11. Interactive walkthrough (GitHub Pages)
+
+`docs/index.html` is a single, self-contained page with eight sheets: overview, requirement
+checklist, how the suite works, a searchable list of the 43 scenarios, the summary report, the
+manual/UX findings, a live demo of the word frequency algorithm, and how to run everything.
+
+To publish it: **Settings → Pages → Build and deployment → Source: Deploy from a branch →
+Branch: `main`, folder: `/docs` → Save.** It is then available at
+`https://alejandrazambranou.github.io/WordcounterTest/`. You can also open the file directly in
+any browser.

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordcounterTest Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical walkthrough of an SDET test submission for reviewers
+   IDEA an engineering datasheet split into numbered sheets, one per deliverable
+   PICTURE on the cover, the four deliverables as a test-run board; later sheets carry a live demo, a scenario explorer and a pipeline
+   COLOUR cobalt title strip, white sheets, black ink, pale cobalt zones, green pass marks
+   TYPE Space Grotesk headings, Inter body, JetBrains Mono for code
+   LAYOUT strip with sheet tabs on top, one sheet per screen that slides sideways; stacks to one column below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecfa);--soft:light-dark(#4a5068,#a3abc6);--zone:light-dark(#eef2ff,#141a31);--line:light-dark(#d5dcf3,#26304f);--cobalt:#1240e0;--cob2:light-dark(#1240e0,#7f9cff);--pass:light-dark(#00875a,#3fd69b);--warn:light-dark(#b45309,#f6ad55);--code:light-dark(#0b0d14,#05070f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.4vw,52px)}h2{font-size:clamp(26px,3vw,38px)}h3{font-size:19px}
+p{margin:0}a{color:var(--cob2)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+.strip{background:var(--cobalt);color:#fff;display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px);flex-wrap:wrap}
+.strip b{font-family:"Space Grotesk",Inter,sans-serif;font-size:18px;white-space:nowrap}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.tabs button{flex:none;background:transparent;color:#dfe6ff;border:1px solid transparent;border-radius:6px;padding:8px 12px;font:500 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.tabs button:hover{border-color:#ffffff66}
+.tabs button[aria-current=true]{background:#fff;color:var(--cobalt)}
+.tabs button:focus-visible,.btn:focus-visible,.chip:focus-visible,textarea:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+.repo{color:#fff;font-size:14px;white-space:nowrap}
+.deck{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.sheet{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:clamp(20px,3.2vw,48px) max(4vw,16px) 90px}
+.in{max-width:1240px;margin:0 auto;display:grid;gap:24px}
+.lead{font-size:17px;color:var(--soft);max-width:70ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg)}
+.zone{background:var(--zone);border-radius:10px;padding:18px}
+.foot{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(3vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);border-top:1px solid var(--line)}
+.btn{white-space:nowrap;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 16px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--cobalt);color:#fff;border-color:var(--cobalt)}
+.btn:disabled{opacity:.4;cursor:default}
+.count{font:500 14px Inter;color:var(--soft);white-space:nowrap}
+/* cover board */
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px;cursor:pointer;text-align:left;background:var(--bg);color:var(--ink);font:inherit}
+.card:hover{border-color:var(--cob2)}
+.card .n{font:700 44px/1 "Space Grotesk",Inter,sans-serif;color:var(--cob2)}
+.card .st{display:inline-flex;gap:6px;align-items:center;font-weight:600;color:var(--pass);font-size:14px}
+.big{display:flex;gap:28px;flex-wrap:wrap}
+.big div{display:grid}
+.big strong{font:700 clamp(36px,5vw,56px)/1 "Space Grotesk",Inter,sans-serif;color:var(--cob2)}
+.big span{color:var(--soft);font-size:14px}
+/* checklist */
+.check{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.check li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:8px}
+.ok{width:24px;height:24px;border-radius:50%;background:var(--pass);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.ok.w{background:var(--warn)}
+.check small{display:block;color:var(--soft);font-size:14px}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.stop{position:relative;padding:58px 10px 0;text-align:center;cursor:pointer;background:none;border:0;color:var(--ink);font:inherit}
+.stop::before{content:"";position:absolute;top:22px;left:0;right:0;height:8px;background:var(--cobalt)}
+.stop:first-child::before{left:50%}.stop:last-child::before{right:50%}
+.stop i{position:absolute;top:10px;left:50%;translate:-50% 0;width:32px;height:32px;border-radius:50%;background:var(--bg);border:6px solid var(--cobalt)}
+.stop[aria-pressed=true] i{background:#ffd84a}
+.stop b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:16px}
+.stop span{font-size:13px;color:var(--soft)}
+.detail{min-height:120px}
+/* scenarios */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:500 14px Inter;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.search{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:16px Inter;background:var(--bg);color:var(--ink);min-width:220px;flex:1}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.sc{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:10px 12px;font-size:15px}
+.sc em{display:block;font-style:normal;font-size:13px;color:var(--soft)}
+/* terminal */
+pre.term{background:var(--code);color:#d8e1ff;border-radius:10px;padding:16px;margin:0;overflow-x:auto;line-height:1.5}
+pre.term .g{color:#3fd69b}pre.term .r{color:#ff7b7b}pre.term .y{color:#ffd84a}
+/* findings */
+.fl{display:grid;gap:8px}
+.f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.f code{font-size:13px;color:var(--cob2)}
+.sev{font-size:13px;font-weight:600;white-space:nowrap}
+.sev.m{color:var(--warn)}.sev.l{color:var(--soft)}.sev.e{color:var(--pass)}
+/* demo */
+textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;padding:12px;font:15px/1.5 "JetBrains Mono",monospace;background:var(--bg);color:var(--ink);resize:vertical}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center}.res>p{grid-column:1/-1}
+.row{display:contents;font-size:15px}
+.row .w{max-width:14ch;overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:14px}
+.row .bar{height:18px;background:var(--cobalt);border-radius:3px;min-width:3px;transition:width .3s}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--soft)}
+.warnbox{border-left:4px solid #ffd84a;background:var(--zone);padding:12px 14px;border-radius:6px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+td.c{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
+.scroll{overflow-x:auto}
+.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--code);color:#d8e1ff;border-radius:8px;padding:8px 8px 8px 14px}
+.cmd code{color:#d8e1ff}
+.cmd button{background:#1e2645;color:#fff;border:0;border-radius:6px;padding:8px 12px;font:600 13px Inter;cursor:pointer;min-height:36px}
+.steps{display:grid;gap:10px}
+@media(prefers-reduced-motion:reduce){.deck{scroll-behavior:auto}.row .bar{transition:none}}
+@media(max-width:480px){.count{font-size:13px;white-space:normal;text-align:center}.foot .btn{padding:10px 12px}}
+@media(max-width:760px){.two,.board{grid-template-columns:minmax(0,1fr)}.pipe{grid-template-columns:minmax(0,1fr)}.stop{padding:6px 0 14px 52px;text-align:left}.stop::before{top:0;bottom:0;left:18px;right:auto;width:8px;height:auto}.stop:first-child::before{left:18px;top:20px}.stop:last-child::before{right:auto;bottom:calc(100% - 20px)}.stop i{left:22px;top:6px}.repo{display:none}.f{grid-template-columns:auto minmax(0,1fr)}.f .sev{grid-column:2}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <b>WordcounterTest</b>
+  <nav class="tabs" id="tabs" aria-label="Sheets"></nav>
+  <a class="repo" href="https://github.com/AlejandraZambranoU/WordcounterTest">View on GitHub ↗</a>
+</header>
+
+<main class="deck" id="deck">
+
+<section class="sheet" id="overview" data-t="Overview"><div class="in">
+  <div class="two">
+    <div style="display:grid;gap:18px">
+      <h1>SDET Test for wordcounter.net, all four parts in one repository</h1>
+      <p class="lead">Lumu Technologies SDET test, solved by Mayra Alejandra Zambrano Uribe. This walkthrough explains what was built, how it works and how to run it. Use the tabs, the buttons below, or the ← → keys.</p>
+      <div class="big">
+        <div><strong>43</strong><span>automated scenarios</span></div>
+        <div><strong>7</strong><span>manual and UX findings</span></div>
+        <div><strong>22</strong><span>Python unit tests</span></div>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+</div></section>
+
+<section class="sheet" id="requirements" data-t="Requirements"><div class="in">
+  <h2>Every requirement of the test, mapped to where it is in the repo</h2>
+  <p class="lead">Green means it is fully covered. Amber means it is covered, with an assumption explained in the README.</p>
+  <ul class="check" id="check"></ul>
+</div></section>
+
+<section class="sheet" id="suite" data-t="1 · Test suite"><div class="in">
+  <h2>Part 1: Playwright + TypeScript suite with a Page Object and a custom reporter</h2>
+  <p class="lead">Each test opens the live site in a clean Chromium profile, types the text like a user, and checks the value in two places: the Details panel and the live counter. Click a station to see what it does.</p>
+  <div class="pipe" id="pipe"></div>
+  <div class="panel detail" id="pipeDetail" aria-live="polite"></div>
+</div></section>
+
+<section class="sheet" id="scenarios" data-t="Scenarios"><div class="in">
+  <h2>43 scenarios across words, characters and the top 3 keywords</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <div class="chips" id="chips"></div>
+    <input class="search" id="q" type="search" placeholder="Search scenarios, e.g. tab, accents" aria-label="Search scenarios">
+  </div>
+  <p class="note" id="scCount"></p>
+  <div class="list" id="list"></div>
+</div></section>
+
+<section class="sheet" id="report" data-t="Summary report"><div class="in">
+  <div class="two">
+    <div style="display:grid;gap:16px">
+      <h2>The mandatory summary: executed, passed, failed and why</h2>
+      <p class="lead">A custom reporter (<code>reporters/summary-reporter.ts</code>) prints the summary at the end of every run and saves it as HTML, Markdown and JSON in <code>summary-report/</code>. Tests that only pass on retry are shown as <b>Flaky</b>, not hidden.</p>
+      <table><thead><tr><th>File</th><th>Use</th></tr></thead><tbody>
+        <tr><td class="c">summary.html</td><td>Totals and a table of every scenario with its error</td></tr>
+        <tr><td class="c">summary.md</td><td>Same content, ready to paste in a PR or email</td></tr>
+        <tr><td class="c">summary.json</td><td>Machine readable, for CI or dashboards</td></tr>
+      </tbody></table>
+      <p class="note">GitHub Actions runs the suite on every push and attaches both reports as artifacts.</p>
+    </div>
+    <div style="display:grid;gap:10px">
+      <div class="chips"><button class="chip" aria-pressed="true" data-run="pass">Passing run</button><button class="chip" aria-pressed="false" data-run="fail">Run with a failure</button></div>
+      <pre class="term" id="term" aria-live="polite"></pre>
+      <p class="note">Console output format. The failing run is an example of the format only.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sheet" id="manual" data-t="2–3 · Reports"><div class="in">
+  <h2>Parts 2 and 3: four defects and improvements, three UX issues</h2>
+  <p class="lead">Found by manual exploratory testing in Chrome. Each finding has steps to reproduce, expected and actual results, impact and a suggestion. The UX report includes screenshots as evidence.</p>
+  <div class="two">
+    <div class="panel"><h3>Failure Report</h3><div class="fl" id="fr"></div>
+      <p style="margin-top:12px"><a href="https://github.com/AlejandraZambranoU/WordcounterTest/blob/main/docs/reports/FailureReport_WordCounter.pdf">Read the PDF</a> · <a href="https://github.com/AlejandraZambranoU/WordcounterTest/blob/main/FailureReport_WordCounter.docx">Word file</a></p></div>
+    <div class="panel"><h3>UX Matters</h3><div class="fl" id="ux"></div>
+      <p style="margin-top:12px"><a href="https://github.com/AlejandraZambranoU/WordcounterTest/blob/main/docs/reports/UXReport_WordCounter.pdf">Read the PDF</a> · <a href="https://github.com/AlejandraZambranoU/WordcounterTest/blob/main/UXReport_WordCounter.docx">Word file</a></p></div>
+  </div>
+</div></section>
+
+<section class="sheet" id="frequency" data-t="4 · Word frequency"><div class="in">
+  <h2>Part 4: try the word frequency algorithm here</h2>
+  <div class="two">
+    <div style="display:grid;gap:10px">
+      <label for="txt" class="note">Text (the example from the test is loaded; edit it freely)</label>
+      <textarea id="txt" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ex">Load the test example</button><button class="btn" id="clr">Clear</button></div>
+      <div class="warnbox">The test's expected output says <code>and: 1</code>, but “and” appears twice in the text (“attacks and adversaries” is in both lines). The algorithm returns <code>and: 2</code>, and this is reported as a defect in the test data.</div>
+    </div>
+    <div class="panel" style="display:grid;gap:14px">
+      <div class="big"><div><strong id="wc">0</strong><span>words</span></div><div><strong id="cc">0</strong><span>characters</span></div><div><strong id="uc">0</strong><span>unique words</span></div></div>
+      <div class="res" id="hist" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="zone" style="display:grid;gap:8px">
+      <h3>What changed in this version</h3>
+      <ul style="margin:0;padding-left:20px" class="note">
+        <li>One pass with start/end indexes: words are cut by slicing, never built char by char.</li>
+        <li>“don't”, “it’s” and “well-known” count as one word, the same rule as wordcounter.net.</li>
+        <li>Ties are ordered by first appearance, so the output is always the same.</li>
+        <li>Aligned output like the example, plus <code>--bars</code>, <code>--top N</code> and stdin (<code>-</code>).</li>
+        <li>Clear errors for missing, folder or non-UTF-8 files; 22 unit tests run in CI.</li>
+      </ul>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Step</th><th>Time</th></tr></thead><tbody>
+      <tr><td>Read file, count characters, split words (one pass each)</td><td class="c">O(N)</td></tr>
+      <tr><td>Build the histogram in a dictionary</td><td class="c">O(W)</td></tr>
+      <tr><td>Sort unique words by frequency</td><td class="c">O(U log U)</td></tr>
+      <tr><th>Total</th><th class="c">O(N + U log U)</th></tr>
+    </tbody></table><p class="note" style="margin-top:8px">N characters, W words, U unique words. Worst case O(N log N); close to linear for real text. Extra space O(U).</p></div>
+  </div>
+</div></section>
+
+<section class="sheet" id="run" data-t="How to run"><div class="in">
+  <h2>Run everything in a few commands</h2>
+  <div class="two">
+    <div class="steps">
+      <h3>Automated suite (Node.js 18+)</h3>
+      <div id="cmds1" class="steps"></div>
+      <p class="note">Results: <code>summary-report/summary.html</code>. Use <code>npm run test:headed</code> to watch the browser.</p>
+    </div>
+    <div class="steps">
+      <h3>Word frequency counter (Python 3.8+)</h3>
+      <div id="cmds2" class="steps"></div>
+      <h3 style="margin-top:10px">Assumptions worth knowing</h3>
+      <ul style="margin:0;padding-left:20px" class="note">
+        <li>Default site settings only; the live production site is tested.</li>
+        <li>Ads and trackers are blocked during tests for speed; <code>BLOCK_ADS=false</code> loads them.</li>
+        <li>Line breaks are not counted as characters, as on the site.</li>
+        <li>Tied keywords are both checked, without asserting their order.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+</main>
+
+<footer class="foot">
+  <button class="btn" id="prev">← Previous</button>
+  <span class="count" id="pos"></span>
+  <button class="btn primary" id="next">Next →</button>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sheets=[...document.querySelectorAll('.sheet')];
+const deck=$('#deck'),tabs=$('#tabs');
+let cur=0;
+
+tabs.innerHTML=sheets.map((s,i)=>`<button data-i="${i}">${esc(s.dataset.t)}</button>`).join('');
+const go=(i,smooth=true)=>{i=Math.max(0,Math.min(sheets.length-1,i));deck.scrollTo({left:sheets[i].offsetLeft,behavior:smooth?'smooth':'auto'});mark(i)};
+const mark=i=>{cur=i;[...tabs.children].forEach((b,j)=>b.setAttribute('aria-current',j===i));$('#pos').textContent=`${i+1} / ${sheets.length} · ${sheets[i].dataset.t}`;$('#prev').disabled=i===0;$('#next').disabled=i===sheets.length-1;tabs.children[i].scrollIntoView({block:'nearest',inline:'nearest'});if(location.hash!=='#'+sheets[i].id)history.replaceState(null,'','#'+sheets[i].id)};
+tabs.onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{if(e.target.matches('textarea,input'))return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+let t;deck.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==cur)mark(i)},80)});
+const fromHash=()=>{const i=sheets.findIndex(s=>'#'+s.id===location.hash);go(i<0?0:i,false)};
+window.addEventListener('hashchange',fromHash);
+const deckRO=new ResizeObserver(()=>go(cur,false));deckRO.observe(deck);
+
+// cover board
+const parts=[
+ {n:1,t:'Automated test suite',d:'Playwright + TypeScript, 43 scenarios, summary report, CI',to:'suite'},
+ {n:2,t:'Failure report',d:'4 findings in the spelling checker, report view and highlighting',to:'manual'},
+ {n:3,t:'UX matters',d:'3 UX issues with steps and screenshots',to:'manual'},
+ {n:4,t:'Word frequency counter',d:'Python algorithm, histogram, complexity, unit tests',to:'frequency'}];
+$('#board').innerHTML=parts.map(p=>`<button class="card" data-to="${p.to}"><span class="n">${p.n}</span><h3>${esc(p.t)}</h3><span class="note">${esc(p.d)}</span><span class="st">✓ Delivered</span></button>`).join('');
+$('#board').onclick=e=>{const c=e.target.closest('.card');if(c)go(sheets.findIndex(s=>s.id===c.dataset.to))};
+
+// requirements
+const reqs=[
+ [1,'Validate the number of words','tests/words.spec.ts · 15 scenarios'],
+ [1,'Validate the number of characters','tests/characters.spec.ts · 12 scenarios'],
+ [1,'Validate the 3 most repeated words and repetitions (Keyword Density)','tests/keyword-density.spec.ts · 16 scenarios'],
+ [1,'Summary report: executed, passed, failed, error description','reporters/summary-reporter.ts → summary-report/ (HTML, MD, JSON)'],
+ [1,'Use default settings only','Asserted in the tests (x1 mode); no setting is changed'],
+ [0,'Ask questions or document assumptions','README §7 Assumptions and §8 Open questions'],
+ [1,'Upload to GitHub with instructions to run','README §2–§3 and the “How to run” sheet'],
+ [1,'Failure report on wordcounter.net','FailureReport_WordCounter.docx / .pdf'],
+ [1,'3 UX issues with explanation and steps to replicate','UXReport_WordCounter.docx / .pdf'],
+ [1,'Read a text file, count words and characters','word-frequency/word_frequency.py'],
+ [1,'Histogram of words and frequency, descending order','Aligned list + --bars histogram, ties in first-appearance order'],
+ [1,'Explain the computational complexity','Script docstring, README §9 and the Part 4 sheet']];
+$('#check').innerHTML=reqs.map(([ok,r,w])=>`<li><span class="ok ${ok?'':'w'}">${ok?'✓':'!'}</span><span>${esc(r)}<small>${esc(w)}</small></span></li>`).join('');
+
+// pipeline
+const stops=[
+ ['Spec files','tests/*.spec.ts','Data-driven scenarios: each one is a text plus the expected value. Words, characters and keywords each have their own file, so they can run separately with npm run test:words, test:characters or test:keywords.'],
+ ['Fixture','fixtures/test.ts','Opens wordcounter.net in a clean profile before every test and blocks third-party ads and trackers, which made runs slow and flaky. Only wordcounter.net and cdnjs are allowed.'],
+ ['Page Object','pages/WordCounterPage.ts','Keeps every locator and the parsing of on-screen values in one place, e.g. “1,000” → 1000 and “4 (44%)” → 4 repetitions. Text is typed key by key or pasted and confirmed with End, because the site ignores plain input events.'],
+ ['Assertions','expect(...)','Each count is checked in both the Details panel and the live “N words M characters” header. Keyword tests compare the top 3 words with their counts; tied words are checked without forcing an order.'],
+ ['Reporter + CI','summary-reporter.ts · tests.yml','Builds the summary (executed, passed, failed, flaky, error text) in the console, HTML, Markdown and JSON. GitHub Actions runs it on every push and keeps the reports for 14 days.']];
+$('#pipe').innerHTML=stops.map((s,i)=>`<button class="stop" data-i="${i}" aria-pressed="${i===0}"><i></i><b>${esc(s[0])}</b><span>${esc(s[1])}</span></button>`).join('');
+const showStop=i=>{[...$('#pipe').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const s=stops[i];$('#pipeDetail').innerHTML=`<h3>${esc(s[0])}</h3><p class="note" style="margin:4px 0 8px"><code>${esc(s[1])}</code></p><p>${esc(s[2])}</p>`};
+$('#pipe').onclick=e=>{const b=e.target.closest('.stop');if(b)showStop(+b.dataset.i)};showStop(0);
+
+// scenarios
+const groups={Words:'#1240e0',Characters:'#00a862',Keywords:'#e6261f'};
+const sc={
+ Words:['0 words when the page loads','single word','two words separated by one space','multiple consecutive spaces between words','words separated by line breaks and blank lines','words separated by a tab','punctuation is not counted as a word','contractions and hyphenated words count as one word','numbers are counted as words','words with accents / non-ASCII letters','leading and trailing spaces are ignored','only whitespace counts as zero words','long text (500 words) with thousands formatting','counter updates while the user types key by key','counter updates when text is edited and when it is cleared'],
+ Characters:['0 characters when the page loads','single word','spaces are counted as characters','only whitespace','punctuation is counted','digits are counted','accented characters count as one character each','a tab counts as one character','line breaks are not counted','long text (1,000 characters) with thousands formatting','counter updates while the user types key by key','counter updates when text is edited and when it is cleared'],
+ Keywords:['default settings (x1) and no keywords when the page loads','clear ranking of three words','only the top 3 are taken from a longer list','words are grouped case-insensitively','punctuation attached to words is ignored','repetitions across several lines are added up','stop words (the, a, is...) are excluded','accented words are counted correctly','repetitions shown with the density percentage','tied words are both shown with the same count','fewer than 3 distinct keywords shows only those','numbers are not listed as keywords','a single word repeated 500 times shows the full count','ranking updates when the text is replaced','ranking updates while the user types','keyword list is emptied when the text is cleared']};
+let grp='All';
+$('#chips').innerHTML=['All',...Object.keys(groups)].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${g==='All'}">${g} ${g==='All'?43:sc[g].length}</button>`).join('');
+const drawSc=()=>{const q=$('#q').value.trim().toLowerCase();const rows=Object.entries(sc).filter(([g])=>grp==='All'||g===grp).flatMap(([g,l])=>l.map(s=>[g,s])).filter(([,s])=>!q||s.toLowerCase().includes(q));$('#list').innerHTML=rows.map(([g,s])=>`<div class="sc" style="--c:${groups[g]}"><em>${g}</em>${esc(s)}</div>`).join('')||'<p class="note">No scenario matches that search.</p>';$('#scCount').textContent=`Showing ${rows.length} of 43 scenarios`};
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;grp=b.dataset.g;[...$('#chips').children].forEach(c=>c.setAttribute('aria-pressed',c===b));drawSc()};
+$('#q').oninput=drawSc;drawSc();
+
+// terminal
+const line='='.repeat(62);
+const runs={pass:`${line}\n  TEST SUMMARY - wordcounter.net\n${line}\n  Scenarios executed : 43\n  <span class="g">Passed             : 43</span>\n  Failed             : 0\n  Duration           : 58.4s\n${line}\n  <span class="g">All scenarios passed.</span>\n${line}`,
+fail:`${line}\n  TEST SUMMARY - wordcounter.net\n${line}\n  Scenarios executed : 43\n  <span class="g">Passed             : 42</span>\n  <span class="r">Failed             : 1</span>\n  Duration           : 61.2s\n${line}\n  <span class="y">FAILURES</span>\n\n  1) [Number of words] two words separated by one space -> 2 words\n     at tests/words.spec.ts:30\n     <span class="r">Error: Details panel word count\n     Expected: 2\n     Received: 3</span>\n${line}`};
+const showRun=k=>{$('#term').innerHTML=runs[k];document.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===k))};
+document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>showRun(b.dataset.run));showRun('pass');
+
+// findings
+const fr=[['WC-001','Misspelled words are not identified or highlighted','Medium','m'],['WC-002','Context-aware writing assistant (enhancement)','Enhancement','e'],['WC-003','Text is hidden while the writing report is displayed','Medium','m'],['WC-004','Sentence color highlighting has no legend','Low','l']];
+const ux=[['UX-01','Main features are hidden in the default (Basic) view','Medium','m'],['UX-02','Thesaurus button is disabled with no explanation','Low','l'],['UX-03','Auto-Save status label is misleading','Medium','m']];
+const fl=a=>a.map(([id,t,s,c])=>`<div class="f"><code>${id}</code><span>${esc(t)}</span><span class="sev ${c}">${s}</span></div>`).join('');
+$('#fr').innerHTML=fl(fr);$('#ux').innerHTML=fl(ux);
+
+// word frequency: same rules as word_frequency.py
+const EX='lumu lumu lumu lumu lumu illuminates illuminates attacks and adversaries\nlumu illuminates all attacks and adversaries';
+const isAN=c=>/[\p{L}\p{N}]/u.test(c);
+const analyze=text=>{const chars=[...text];let n=0;for(const c of chars)if(c!=='\n'&&c!=='\r')n++;
+ const words=[];let start=-1;
+ for(let i=0;i<chars.length;i++){const c=chars[i];
+  if(isAN(c)){if(start<0)start=i}
+  else if("'’-".includes(c)&&start>=0&&i+1<chars.length&&isAN(chars[i+1])){continue}
+  else if(start>=0){words.push(chars.slice(start,i).join(''));start=-1}}
+ if(start>=0)words.push(chars.slice(start).join(''));
+ const h=new Map();for(const w of words){const k=w.replace(/’/g,"'").toLowerCase();h.set(k,(h.get(k)||0)+1)}
+ const rank=[...h.entries()].sort((a,b)=>b[1]-a[1]);  // stable sort keeps first appearance on ties
+ return {words:words.length,chars:n,rank}};
+const render=()=>{const r=analyze($('#txt').value);$('#wc').textContent=r.words.toLocaleString('en-US');$('#cc').textContent=r.chars.toLocaleString('en-US');$('#uc').textContent=r.rank.length.toLocaleString('en-US');
+ const max=r.rank.length?r.rank[0][1]:1;const shown=r.rank.slice(0,12);
+ $('#hist').innerHTML=shown.length?shown.map(([w,f])=>`<div class="row"><span class="w">${esc(w)}:</span><span><span class="bar" style="display:block;width:${(f/max*100).toFixed(1)}%"></span></span><span class="v">${f}</span></div>`).join('')+(r.rank.length>12?`<p class="note">+ ${r.rank.length-12} more words</p>`:''):'<p class="note">Type or paste text to see the histogram.</p>'};
+$('#txt').value=EX;$('#txt').oninput=render;
+$('#ex').onclick=()=>{$('#txt').value=EX;render()};$('#clr').onclick=()=>{$('#txt').value='';render();$('#txt').focus()};
+render();
+
+// commands
+const c1=['git clone https://github.com/AlejandraZambranoU/WordcounterTest.git','cd WordcounterTest','npm ci','npx playwright install chromium','npm test'];
+const c2=['python word-frequency/word_frequency.py word-frequency/samples/lumu.txt','python word-frequency/word_frequency.py word-frequency/samples/lumu.txt --bars','python -m unittest discover -s word-frequency -v'];
+const cmd=l=>l.map(c=>`<div class="cmd"><code>${esc(c)}</code><button data-c="${esc(c)}">Copy</button></div>`).join('');
+$('#cmds1').innerHTML=cmd(c1);$('#cmds2').innerHTML=cmd(c2);
+document.addEventListener('click',async e=>{const b=e.target.closest('.cmd button');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.c);b.textContent='Copied'}catch(_){b.textContent='Select & copy'}setTimeout(()=>b.textContent='Copy',1500)});
+
+fromHash();
+}
+</script>
+</body>
+</html>
