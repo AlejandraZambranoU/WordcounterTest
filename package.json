@@ -1,0 +1,22 @@
+{
+  "name": "wordcounter-test-suite",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:words": "playwright test tests/words.spec.ts",
+    "test:characters": "playwright test tests/characters.spec.ts",
+    "test:keywords": "playwright test tests/keyword-density.spec.ts",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Automated Playwright test suite for https://wordcounter.net/ (words, characters, keyword density)",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

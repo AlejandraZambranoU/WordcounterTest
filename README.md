@@ -1,0 +1,202 @@
+# wordcounter.net – Automated Test Suite
+
+Automated end-to-end test suite, written with **Playwright + TypeScript**, that checks that
+[https://wordcounter.net/](https://wordcounter.net/) correctly displays:
+
+1. **The number of words**
+2. **The number of characters**
+3. **The 3 most repeated words and their number of repetitions** (Keyword Density section)
+
+At the end of every run it writes a **summary report** with the number of scenarios executed,
+passed and failed, and the error description of each failure.
+
+---
+
+## 1. Requirements
+
+| Tool | Version |
+|---|---|
+| [Node.js](https://nodejs.org/) | 18 or newer (tested with 22) |
+| npm | included with Node.js |
+| Internet access | the tests run against the live site |
+
+## 2. Installation
+
+```bash
+git clone <this-repo-url>
+cd <repo-folder>
+npm ci                          # install dependencies
+npx playwright install chromium # download the browser used by the tests
+```
+
+> On Linux you may need `npx playwright install --with-deps chromium` to install system libraries.
+
+## 3. Running the tests
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the whole suite (Chromium, headless, one test at a time) |
+| `npm run test:headed` | Same, with the browser window visible |
+| `npm run test:words` | Only the "number of words" scenarios |
+| `npm run test:characters` | Only the "number of characters" scenarios |
+| `npm run test:keywords` | Only the "Keyword Density / top 3" scenarios |
+| `npm run report` | Opens Playwright's detailed HTML report of the last run |
+| `npm run typecheck` | TypeScript type check |
+
+Tests run in **Chromium, headless, with a single worker** (one test at a time) so the suite does
+not overload modest machines. To run one file at a time, use the `test:words`,
+`test:characters` or `test:keywords` scripts.
+
+Optional environment variables:
+
+| Variable | Example | Effect |
+|---|---|---|
+| `SLOWMO` | `SLOWMO=500` | Waits N ms between actions (useful with `test:headed`) |
+| `VIDEO` | `VIDEO=on` | Records a video of failed tests |
+| `BLOCK_ADS` | `BLOCK_ADS=false` | Loads the page with all its third-party ads/trackers (see assumptions) |
+
+PowerShell syntax: `$env:SLOWMO=500; npm run test:headed`
+
+## 4. Summary report (mandatory deliverable)
+
+Every run creates the folder `summary-report/` with the same summary in three formats:
+
+| File | Use |
+|---|---|
+| `summary-report/summary.html` | Open in a browser: totals plus a table of every scenario with its status and error description |
+| `summary-report/summary.md` | Same content in Markdown |
+| `summary-report/summary.json` | Machine-readable (CI, dashboards) |
+
+It is also printed to the console at the end of the run:
+
+```
+======================================================================
+  TEST SUMMARY - wordcounter.net
+======================================================================
+  Scenarios executed : 43
+  Passed             : 42
+  Failed             : 1
+  Duration           : 61.2s
+======================================================================
+  FAILURES
+
+  1) [Number of words] two words separated by one space -> 2 words
+     at tests/words.spec.ts:30
+     Error: Details panel word count
+     expect(received).toBe(expected)
+     Expected: 2
+     Received: 3
+======================================================================
+```
+
+*(The failure shown above is only an example of the format. The current suite passes 100%.)*
+
+A test that fails and then passes on a retry is reported as **Flaky** rather than hidden. The
+full Playwright HTML report (`playwright-report/`, with traces and screenshots of failures) is
+generated as well.
+
+A GitHub Actions workflow (`.github/workflows/tests.yml`) runs the suite in Chromium on
+every push. It shows the summary on the run page and attaches the reports as artifacts.
+
+## 5. Project structure
+
+```
+├── tests/
+│   ├── words.spec.ts            # number of words
+│   ├── characters.spec.ts       # number of characters
+│   └── keyword-density.spec.ts  # top 3 keywords + repetitions
+├── pages/WordCounterPage.ts     # Page Object: locators and parsing of on-screen values
+├── fixtures/test.ts             # opens the site for every test, blocks third-party ads
+├── reporters/summary-reporter.ts# custom reporter -> summary-report/
+├── playwright.config.ts
+├── .github/workflows/tests.yml  # CI
+├── word_frequency.py            # word / character / frequency counter (Python, see section 9)
+├── FailureReport_WordCounter.docx  # manual testing findings (see section 10)
+└── UXReport_WordCounter.docx       # UX issues report (see section 10)
+```
+
+## 6. Test scenarios (43)
+
+Every word and character scenario checks **both** places where the site shows the count: the
+*Details* panel and the live counter above the editor (`N words M characters`).
+
+### Number of words (15)
+- 0 words when the page loads
+- 1 word; 2 words; several consecutive spaces; line breaks and blank lines; tab
+- punctuation is not a word (`Hello, world! How are you? Fine.` → 6)
+- contractions and hyphenated words count as one (`don't stop well-known e-mail` → 4)
+- numbers count as words; accented words (`café niño café` → 3)
+- leading/trailing spaces ignored; whitespace only → 0
+- long text: 500 words (the value shown has a thousands separator)
+- updates while typing key by key; updates when edited and when cleared
+
+### Number of characters (12)
+- 0 characters when the page loads
+- letters; spaces count; whitespace only; punctuation; digits; accented characters; tab counts as 1
+- line breaks are **not** counted (`ab⏎cd` → 4)
+- 1,000 characters (thousands separator)
+- updates while typing key by key; updates when edited and when cleared
+
+### Keyword Density – top 3 (16)
+- default settings: `x1` mode active, empty list and "Start typing…" message when the page loads
+- clear ranking (`apple ×4, banana ×3, cherry ×2`)
+- only the top 3 are taken from a longer list
+- grouping is case-insensitive (`Testing / testing / TESTING`)
+- punctuation attached to words is ignored
+- repetitions across several lines are added up
+- stop words (`the`, `a`, `is`, `and`…) are excluded from the ranking
+- accented words
+- the repetitions are shown together with the density percentage (`4 (44%)`)
+- tied words (same count, order not asserted)
+- fewer than 3 distinct keywords → only those are shown
+- numbers are not listed as keywords
+- 500 repetitions of one word
+- ranking updates when the text is replaced, while typing, and when cleared
+
+## 7. Assumptions
+
+1. **Default settings only.** No option in the site's settings is changed. The suite checks that the Keyword Density panel is in its default `x1` (single-word) mode.
+2. **The site's default rules are the expected behavior.** The expected values were set by analysing the site with default settings. Where a rule was not obvious, the observed behavior is treated as correct:
+   - Characters: spaces and tabs count, **line breaks do not**.
+   - Words: hyphenated words (`well-known`) and contractions (`don't`) count as one word. Numbers count as words.
+   - Keyword Density: case-insensitive. English stop words (`the`, `a`, `is`, `and`, `don't`…), numbers and single letters are **excluded**. The percentage is calculated over the keywords only, not over all the words.
+3. **"Top 3 most repeated words"** means the first 3 entries of the Keyword Density list, which the site sorts by number of repetitions. When two words are tied, their relative order is **not** asserted because the requirement does not define one. The suite only checks that both appear with the right count.
+4. **Third-party content is blocked during tests.** Ads, the consent banner, analytics and social widgets do not take part in the counting, but they made the tests slow (up to 1–2 min per test) and flaky. The fixture only lets requests to `wordcounter.net` and `cdnjs.cloudflare.com` through. Run with `BLOCK_ADS=false` to test the page untouched.
+5. **English text** is used as the main language, since the stop-word list is English. One scenario per section uses accented (Spanish) words.
+6. **How text is entered.** Real typing is simulated with `pressSequentially`. Pasting a whole document is simulated with `fill` followed by pressing `End`. The site does **not** listen to the `input` event. It only recalculates on keyboard, focus and mouse events, so a bare `fill` would be ignored whenever the editor already has focus. Pressing `End` does not change the text and fires `keydown`/`keyup`, as a real user does. Before checking the counters, the test waits until the site has processed the new text (the site's Auto-Save writes it to `localStorage`).
+7. **Fresh browser = default view.** Each test starts with a clean browser profile, where the site opens in its *Advanced* view with the Details and Keyword Density panels visible. The suite asserts that these panels are visible, not only present in the page. A browser that has used the site before may remember the *Basic* view, which hides both panels.
+8. The tests use the live production site. If the site's content or rules change, the expected values have to be reviewed.
+
+## 8. Observations / open questions
+
+- **Possible inconsistency:** for `word.word word,word` the counter shows **3 words**, but Keyword Density lists `word` with **4** repetitions. The two features split words differently when there is punctuation with no space after it. Because the expected behavior is not defined, this is reported here as a question and not as a failing test.
+- Should line breaks count as characters? Most tools (e.g. MS Word) count them as whitespace characters. The site does not.
+- Is the stop-word filter part of the "default settings" that the Keyword Density requirement refers to? The suite assumes it is.
+
+## 9. `word_frequency.py` – word frequency counter
+
+A stand-alone Python script with no external dependencies. It reads a text file, counts the total
+words and characters, builds a histogram (word → frequency) and prints the words from most to
+least frequent.
+
+Requirements: **Python 3.8+**.
+
+```bash
+python word_frequency.py <file.txt>          # words, characters and frequency of every word
+python word_frequency.py <file.txt> --bars   # also draws an ASCII histogram
+```
+
+Rules (explained in the script's docstring, together with the computational complexity, which is
+`O(N + U log U)` in time and `O(U)` extra space):
+
+- Words are sequences of letters, digits or apostrophes. Punctuation is ignored.
+- Words are compared in lowercase.
+- Characters include letters, digits, spaces and punctuation, but not line breaks (same rule as wordcounter.net).
+- Words with the same frequency keep the order in which they first appear.
+
+## 10. Manual testing reports (Word documents)
+
+| File | Content |
+|---|---|
+| `FailureReport_WordCounter.docx` | Findings and improvement opportunities from manual exploratory/usability testing (spelling & grammar checker, writing assistant proposal, writing report and sentence highlighting). |
+| `UXReport_WordCounter.docx` | UX issues in the main editor (features hidden in the Basic view, Thesaurus button disabled with no explanation, misleading status label), with steps to reproduce, evidence and design suggestions. |
